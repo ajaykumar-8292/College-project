@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>College Management System</title>
+    <style>
+        :root {
+            --bg: #f5fbf9;
+            --card: #fff;
+            --accent: #0b66ff;
+            --muted: #6b7280;
+            --danger: #e53935;
+            --radius: 12px;
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+        }
+
+        * {
+            box-sizing: border-box;
+           
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: #111;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column
+        }
+
+        .topbar {
+            background: linear-gradient(90deg, #0b66ff 0%, #3b82f6 100%);
+            color: white;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            height: 80px;
+        }
+
+        .topbar input {
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: none;
+            min-width: 200px;
+            margin-left: 700px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 18px;
+            padding: 22px;
+            flex: 1
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 18px;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06)
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--muted)
+        }
+
+        label input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #e6e9ef;
+            margin-top: 4px
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 8px
+        }
+
+        button {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: none;
+            background: var(--accent);
+            color: white;
+            cursor: pointer
+        }
+
+        button.muted {
+            background: #eef2ff;
+            color: #1f2937
+        }
+
+        button.danger {
+            background: var(--danger);
+            color: white
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px
+        }
+
+        th, td {
+            padding: 8px;
+            border-bottom: 1px solid #f1f4f8;
+            text-align: left
+        }
+
+        img.thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <h1>College Management System</h1>
+        <input id="searchInput" placeholder="Search students..." />
+        <button id="clearAllBtn" class="danger">Clear All</button>
+    </header>
+
+    <main class="container">
+        <!-- FORM -->
+        <section class="card">
+            <h2 id="formTitle">Add Student</h2>
+            <form id="studentForm">
+                <input type="hidden" id="studentId" />
+
+                <label>Name
+                    <input id="name" required />
+                </label>
+
+                <label>Age
+                    <input id="age" type="number" min="1" required />
+                </label>
+
+                <label>Degree
+                    <input id="degree" required />
+                </label>
+
+                <label>Email
+                    <input id="email" type="email" required />
+                </label>
+
+                <label>Photo
+                    <input id="photo" type="file" accept="image/*" />
+                </label>
+                <img id="photoPreview" class="thumb" src="">
+
+                <label>Signature
+                    <input id="sign" type="file" accept="image/*" />
+                </label>
+                <img id="signPreview" class="thumb" src="">
+
+                <div class="form-actions">
+                    <button type="submit">Save</button>
+                    <button type="button" id="resetBtn" class="muted">Reset</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- TABLE -->
+        <section class="card">
+            <h2>Students</h2>
+            <table id="studentsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Photo</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Degree</th>
+                        <th>Email</th>
+                        <th>Sign</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        const LS = 'cms_students_v2';
+        const $ = id => document.getElementById(id);
+
+        let students = JSON.parse(localStorage.getItem(LS) || "[]");
+
+        function uid() {
+            return Date.now().toString(36);
+        }
+
+        function saveData() {
+            localStorage.setItem(LS, JSON.stringify(students));
+            renderTable();
+        }
+
+        function previewImage(input, previewEl) {
+            input.addEventListener('change', () => {
+                const file = input.files[0];
+                if (file) previewEl.src = URL.createObjectURL(file);
+            });
+        }
+
+        previewImage($('photo'), $('photoPreview'));
+        previewImage($('sign'), $('signPreview'));
+
+        // RENDER TABLE
+        function renderTable(filter = '') {
+            const tbody = document.querySelector('#studentsTable tbody');
+            tbody.innerHTML = '';
+
+            students
+                .filter(s => s.name.toLowerCase().includes(filter.toLowerCase()))
+                .forEach((s, i) => {
+                    tbody.innerHTML += `
+        <tr>
+          <td>${i+1}</td>
+          <td><img class="thumb" src="${s.photo || ''}"></td>
+          <td>${s.name}</td>
+          <td>${s.age}</td>
+          <td>${s.degree}</td>
+          <td>${s.email}</td>
+          <td><img class="thumb" src="${s.sign || ''}"></td>
+          <td>
+            <button onclick="editStudent('${s.id}')">Edit</button>
+            <button onclick="deleteStudent('${s.id}')">Delete</button>
+          </td>
+        </tr>`;
+                });
+        }
+
+        // ADD/UPDATE
+        $('studentForm').addEventListener('submit', e => {
+            e.preventDefault();
+
+            const id = $('studentId').value;
+            const data = {
+                name: $('name').value,
+                age: $('age').value,
+                degree: $('degree').value,
+                email: $('email').value,
+                photo: $('photoPreview').src,
+                sign: $('signPreview').src
+            };
+
+            if (id) {
+                students = students.map(s => s.id === id ? {...s, ...data} : s);
+            } else {
+                students.push({...data, id: uid() });
+            }
+
+            $('studentForm').reset();
+            $('photoPreview').src = '';
+            $('signPreview').src = '';
+            $('formTitle').textContent = "Add Student";
+            saveData();
+        });
+
+        function editStudent(id) {
+            const st = students.find(s => s.id === id);
+            if (!st) return;
+
+            $('studentId').value = st.id;
+            $('name').value = st.name;
+            $('age').value = st.age;
+            $('degree').value = st.degree;
+            $('email').value = st.email;
+            $('photoPreview').src = st.photo;
+            $('signPreview').src = st.sign;
+            $('formTitle').textContent = "Edit Student";
+        }
+
+        function deleteStudent(id) {
+            if (!confirm("Delete this student?")) return;
+            students = students.filter(s => s.id !== id);
+            saveData();
+        }
+
+        $('searchInput').addEventListener('input', e => renderTable(e.target.value));
+        $('clearAllBtn').addEventListener('click', () => {
+            if (confirm("Clear ALL?")) {
+                students = [];
+                saveData();
+            }
+        });
+
+        renderTable();
+    </script>
+</body>
+
+</html>
